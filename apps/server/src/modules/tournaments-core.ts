@@ -806,6 +806,23 @@ export async function reportResult(
 
   const settled = await db.$transaction(async (tx) => {
     if (tournament.format === "ROUND_ROBIN" || tournament.format === "SWISS") {
+      if (tournament.format === "ROUND_ROBIN") {
+        // Every later fixture involving either competitor is blocked until
+        // this result commits. Remove legacy clocks before the result can make
+        // one of those fixtures current, so an old job cannot forfeit it.
+        const entries = [slot.redEntryId, slot.blueEntryId].filter((id): id is string => id != null);
+        await tx.tournamentMatch.updateMany({
+          where: {
+            tournamentId, status: "ready", matchId: null,
+            AND: [
+              { OR: [{ round: { gt: slot.round } }, { round: slot.round, slot: { gt: slot.slot } }] },
+              { OR: [{ redEntryId: { in: entries } }, { blueEntryId: { in: entries } }] },
+              { OR: [{ readyDeadlineAt: { not: null } }, { redReadyAt: { not: null } }, { blueReadyAt: { not: null } }] },
+            ],
+          },
+          data: { readyDeadlineAt: null, redReadyAt: null, blueReadyAt: null },
+        });
+      }
       await resolveRoundRobinSlot(tx, tmId, winnerEntryId, opts.matchId ?? null);
     } else if (tournament.format === "GROUP_DOUBLE_ELIM") {
       // Dispatch on the MATCH's bracket, not the tournament's format: this one

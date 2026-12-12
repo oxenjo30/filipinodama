@@ -2,13 +2,14 @@ import { describe, it, expect, afterEach, afterAll } from "vitest";
 import type { Server as IOServer } from "socket.io";
 import { prisma } from "../src/db/client.js";
 import { seedUser, truncateAll } from "./helpers.js";
-import { joinTournament, startTournament } from "../src/modules/tournaments-core.js";
+import { joinTournament, startTournament, reportResult } from "../src/modules/tournaments-core.js";
 import {
   markReady,
   advanceForSettledMatch,
   resolveNoShow,
   sweepTournamentReadyChecks,
   myTournamentMatch,
+  broadcastReportedTournamentResult,
 } from "../src/realtime/tournament-live.js";
 import { ApiError } from "../src/lib/errors.js";
 
@@ -159,6 +160,119 @@ describe("ready-check guards", () => {
     await markReady(io, current!.id, entry.userId);
     const armed = await prisma.tournamentMatch.findUniqueOrThrow({ where: { id: current!.id } });
     expect(armed.readyDeadlineAt).not.toBeNull();
+  });
+
+  it("only offers and times a round-robin fixture when both players have reached it", async () => {
+    const { io, emitted } = fakeIO();
+    const admin = await seedUser({ adminRole: "ECONOMY" });
+    const tournament = await prisma.tournament.create({ data: {
+      name: "RR readiness", status: "OPEN", format: "ROUND_ROBIN", maxPlayers: 4,
+      startWindowSec: 900, createdById: admin.id,
+    } });
+    for (let i = 0; i < 4; i++) {
+      const user = await seedUser();
+      await joinTournament(prisma, tournament.id, user.id);
+    }
+    await startTournament(prisma, tournament.id, admin.id);
+    const fixtures = await prisma.tournamentMatch.findMany({ where: { tournamentId: tournament.id }, orderBy: [{ round: "asc" }, { slot: "asc" }] });
+    const firstRound = fixtures.filter((f) => f.round === fixtures[0]!.round);
+    const first = firstRound[0]!;
+    const other = firstRound[1]!;
+    await sweepTournamentReadyChecks(io);
+    let rows = await prisma.tournamentMatch.findMany({ where: { tournamentId: tournament.id } });
+    expect(rows.filter((r) => r.readyDeadlineAt)).toHaveLength(2);
+    const clockNotices = (await prisma.notification.findMany({ where: { type: "tournament_match_ready" } }))
+      .filter((notification) => !!(notification.data as { deadlineAt?: string } | null)?.deadlineAt);
+    expect(clockNotices).toHaveLength(4);
+    expect(clockNotices.every((notification) => firstRound.some((fixture) => fixture.id === (notification.data as { tmId?: string }).tmId))).toBe(true);
+
+    // Finish one pairing while the other is still playing: one participant of
+    // a later fixture sees it, but their opponent is occupied by round one.
+    await reportResult(prisma, tournament.id, first.id, first.redEntryId!, { actorId: admin.id, reason: "test result" });
+    const later = fixtures.find((f) => f.round > first.round &&
+      [f.redEntryId, f.blueEntryId].some((id) => id === first.redEntryId || id === first.blueEntryId) &&
+      [f.redEntryId, f.blueEntryId].some((id) => id === other.redEntryId || id === other.blueEntryId))!;
+    const freeId = [later.redEntryId, later.blueEntryId].find((id) => id === first.redEntryId || id === first.blueEntryId)!;
+    const free = await prisma.tournamentEntry.findUniqueOrThrow({ where: { id: freeId } });
+    const view = await myTournamentMatch(tournament.id, free.userId);
+    expect(view?.tmId).toBe(later.id);
+    expect(view?.opponentBusy).toBe(true);
+    await expect(markReady(io, later.id, free.userId)).rejects.toMatchObject({ code: "OPPONENT_BUSY" });
+
+    // Repair a legacy expired clock and stale ready without forfeiting either player.
+    await prisma.tournamentMatch.update({ where: { id: later.id }, data: { readyDeadlineAt: new Date(Date.now() - 1000), redReadyAt: new Date() } });
+    expect(await resolveNoShow(io, later.id)).toBe(false);
+    let restored = await prisma.tournamentMatch.findUniqueOrThrow({ where: { id: later.id } });
+    expect(restored.status).toBe("ready");
+    expect(restored.readyDeadlineAt).toBeNull();
+    expect(restored.redReadyAt).toBeNull();
+    await sweepTournamentReadyChecks(io);
+    restored = await prisma.tournamentMatch.findUniqueOrThrow({ where: { id: later.id } });
+    expect(restored.readyDeadlineAt).toBeNull();
+    rows = await prisma.tournamentMatch.findMany({ where: { tournamentId: tournament.id } });
+    expect(rows.find((r) => r.id === other.id)?.readyDeadlineAt).not.toBeNull();
+
+    // A result must clear a blocked legacy timer atomically before the pair
+    // becomes current, even if its queued expiry fires before the next sweep.
+    await prisma.tournamentMatch.update({ where: { id: later.id }, data: { readyDeadlineAt: new Date(Date.now() + 300_000), redReadyAt: new Date() } });
+    await prisma.tournament.update({ where: { id: tournament.id }, data: { startWindowSec: null } });
+    await reportResult(prisma, tournament.id, other.id, other.redEntryId!, { actorId: admin.id, reason: "test result" });
+    await broadcastReportedTournamentResult(io, other.id);
+    const unlocked = await prisma.tournamentMatch.findUniqueOrThrow({ where: { id: later.id } });
+    expect(unlocked.readyDeadlineAt).toBeNull();
+    expect(unlocked.redReadyAt).toBeNull();
+    expect((await myTournamentMatch(tournament.id, free.userId))?.opponentBusy).toBe(false);
+    expect(emitted.some((event) => event.room === `presence:${free.userId}` &&
+      (event.payload as { tmId?: string; opponentBusy?: boolean } | null)?.tmId === later.id &&
+      (event.payload as { opponentBusy?: boolean } | null)?.opponentBusy === false)).toBe(true);
+    const players = await usersOf(later.id);
+    await Promise.all([
+      markReady(io, later.id, players.redUserId),
+      markReady(io, later.id, players.blueUserId),
+    ]);
+    expect((await prisma.tournamentMatch.findUniqueOrThrow({ where: { id: later.id } })).matchId).not.toBeNull();
+  });
+
+  it("does not starve playable fixtures behind more than one page of blocked fixtures", async () => {
+    const { io } = fakeIO();
+    const admin = await seedUser({ adminRole: "ECONOMY" });
+    const tournament = await prisma.tournament.create({ data: {
+      name: "Large ready queue", status: "OPEN", format: "ROUND_ROBIN", maxPlayers: 4,
+      startWindowSec: 900, createdById: admin.id,
+    } });
+    for (let i = 0; i < 4; i++) {
+      const user = await seedUser();
+      await joinTournament(prisma, tournament.id, user.id);
+    }
+    await startTournament(prisma, tournament.id, admin.id);
+    const first = await firstReadySlot(tournament.id);
+    await prisma.tournamentMatch.createMany({ data: Array.from({ length: 205 }, (_, index) => ({
+      id: `a-blocked-${String(index).padStart(3, "0")}`, tournamentId: tournament.id,
+      round: 100 + index, slot: 0, status: "ready", redEntryId: first.redEntryId, blueEntryId: first.blueEntryId,
+    })) });
+    await sweepTournamentReadyChecks(io);
+    expect((await prisma.tournamentMatch.findUniqueOrThrow({ where: { id: first.id } })).readyDeadlineAt).not.toBeNull();
+    expect(await prisma.tournamentMatch.count({ where: { tournamentId: tournament.id, round: { gte: 100 }, readyDeadlineAt: { not: null } } })).toBe(0);
+  });
+
+  it("repairs all legacy expired round-robin clocks before resolving playable fixtures", async () => {
+    const { io } = fakeIO();
+    const admin = await seedUser({ adminRole: "ECONOMY" });
+    const tournament = await prisma.tournament.create({ data: {
+      name: "Legacy RR", status: "OPEN", format: "ROUND_ROBIN", maxPlayers: 4,
+      startWindowSec: 900, createdById: admin.id,
+    } });
+    for (let i = 0; i < 4; i++) {
+      const user = await seedUser();
+      await joinTournament(prisma, tournament.id, user.id);
+    }
+    await startTournament(prisma, tournament.id, admin.id);
+    await prisma.tournamentMatch.updateMany({ where: { tournamentId: tournament.id }, data: { readyDeadlineAt: new Date(Date.now() - 1000) } });
+    const result = await sweepTournamentReadyChecks(io);
+    expect(result.forfeited).toBe(2);
+    const fixtures = await prisma.tournamentMatch.findMany({ where: { tournamentId: tournament.id }, orderBy: [{ round: "asc" }, { slot: "asc" }] });
+    expect(fixtures.filter((fixture) => fixture.status === "done")).toHaveLength(2);
+    expect(fixtures.filter((fixture) => fixture.round > fixtures[0]!.round && fixture.readyDeadlineAt && fixture.readyDeadlineAt.getTime() <= Date.now())).toHaveLength(0);
   });
 
   it("organiser start timer: the sweeper arms a clock on a fixture nobody has readied", async () => {

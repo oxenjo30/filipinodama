@@ -113,6 +113,7 @@ export type TournamentMyMatch = {
   deadlineAt: string | null;
   /** Non-null once the match is live; the player should be on the board. */
   matchId: string | null;
+  opponentBusy?: boolean;
   yourColor: "red" | "blue";
 };
 

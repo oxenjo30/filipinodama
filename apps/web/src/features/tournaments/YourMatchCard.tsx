@@ -127,6 +127,8 @@ export function YourMatchCard({
           </button>
           <span style={{ font: "600 12px Inter", color: "var(--ink2)" }}>Your game is in progress.</span>
         </div>
+      ) : myMatch.opponentBusy ? (
+        <div style={{ font: "600 12.5px Inter", color: "var(--ink2)" }}>Your opponent must finish an earlier match first.</div>
       ) : myMatch.iAmReady ? (
         <div style={{ font: "700 12.5px Inter", color: "#7ee6a4" }}>
           You&rsquo;re ready — waiting for {myMatch.opponent?.username ?? "your opponent"}. The match starts by itself the

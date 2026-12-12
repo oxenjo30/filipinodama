@@ -596,6 +596,12 @@ private fun YourMatchCard(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 12.dp)
             )
+            YourMatchState.OPPONENT_BUSY -> Text(
+                "Your opponent must finish an earlier match first.",
+                color = Ink2,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 12.dp)
+            )
             YourMatchState.CAN_READY -> {
                 GoldActionButton(label = if (pending) "…" else "I'm Ready", enabled = !pending, onClick = onReady)
                 Text(

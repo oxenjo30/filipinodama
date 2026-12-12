@@ -162,6 +162,7 @@ data class TournamentMyMatchDto(
     val opponentReady: Boolean = false,
     val deadlineAt: String? = null, // ISO-8601
     val matchId: String? = null,
+    val opponentBusy: Boolean = false,
     val yourColor: String = "red" // red | blue
 )
 

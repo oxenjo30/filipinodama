@@ -19,6 +19,8 @@ import { requireAdmin } from "../auth/guards.js";
 import { audit } from "../lib/audit.js";
 import { startTournament, reportResult, completeTournament, cancelTournament } from "./tournaments-core.js";
 import { groupStageShape } from "../lib/tournament-bracket.js";
+import { getIO } from "../realtime/io.js";
+import { broadcastReportedTournamentResult } from "../realtime/tournament-live.js";
 
 const POWERS_OF_TWO = [2, 4, 8, 16, 32, 64, 128, 256] as const;
 const ELIMINATION_FORMATS = new Set(["SINGLE_ELIM", "DOUBLE_ELIM"]);
@@ -349,6 +351,10 @@ export async function adminTournamentsRoutes(app: FastifyInstance) {
         matchId: b.matchId ?? null,
         reason: b.reason,
         actorId: req.userId!,
+      });
+      const io = getIO();
+      if (io) await broadcastReportedTournamentResult(io, req.params.tmId).catch((error) => {
+        req.log.warn({ err: error }, "Failed to broadcast tournament result");
       });
       return ok(result);
     },

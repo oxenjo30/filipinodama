@@ -241,11 +241,14 @@ enum class YourMatchState {
     AWAITING_OPPONENT,
 
     /** Both competitors known, we haven't readied — show the Ready button. */
-    CAN_READY
+    CAN_READY,
+
+    OPPONENT_BUSY
 }
 
 fun yourMatchState(m: TournamentMyMatchDto): YourMatchState = when {
     m.matchId != null -> YourMatchState.LIVE
+    m.opponentBusy -> YourMatchState.OPPONENT_BUSY
     m.iAmReady -> YourMatchState.READY_WAITING
     m.opponent == null -> YourMatchState.AWAITING_OPPONENT
     else -> YourMatchState.CAN_READY

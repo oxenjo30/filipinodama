@@ -73,6 +73,7 @@ export type TournamentMyMatch = {
   deadlineAt: string | null;
   matchId: string | null;
   yourColor: "red" | "blue";
+  opponentBusy: boolean;
 };
 
 /**
@@ -98,14 +99,7 @@ export async function myTournamentMatch(tournamentId: string, userId: string): P
   });
   if (!entry) return null;
 
-  const slot = await prisma.tournamentMatch.findFirst({
-    where: {
-      tournamentId,
-      status: { not: "done" },
-      OR: [{ redEntryId: entry.id }, { blueEntryId: entry.id }],
-    },
-    orderBy: [{ round: "asc" }, { slot: "asc" }],
-  });
+  const slot = await earliestUnresolved(tournamentId, entry.id);
   if (!slot) return null;
 
   const iAmRed = slot.redEntryId === entry.id;
@@ -129,6 +123,8 @@ export async function myTournamentMatch(tournamentId: string, userId: string): P
   ).map((r) => r.round);
   const tournament = await prisma.tournament.findUnique({ where: { id: tournamentId }, select: { format: true } });
 
+  const opponentBusy = !!opponentEntryId && !slot.matchId && !(await mutuallyCurrent(slot, entry.id));
+
   return {
     tournamentId,
     tmId: slot.id,
@@ -144,12 +140,37 @@ export async function myTournamentMatch(tournamentId: string, userId: string): P
           frameId: opponentEntry.user.frameId,
         }
       : null,
-    iAmReady: (iAmRed ? slot.redReadyAt : slot.blueReadyAt) != null,
-    opponentReady: (iAmRed ? slot.blueReadyAt : slot.redReadyAt) != null,
-    deadlineAt: slot.readyDeadlineAt ? slot.readyDeadlineAt.toISOString() : null,
+    iAmReady: !opponentBusy && (iAmRed ? slot.redReadyAt : slot.blueReadyAt) != null,
+    opponentReady: !opponentBusy && (iAmRed ? slot.blueReadyAt : slot.redReadyAt) != null,
+    deadlineAt: !opponentBusy && slot.readyDeadlineAt ? slot.readyDeadlineAt.toISOString() : null,
     matchId: slot.matchId,
     yourColor: iAmRed ? "red" : "blue",
+    opponentBusy,
   };
+}
+
+/** The same ordering is used by the player view and every readiness guard. */
+async function earliestUnresolved(tournamentId: string, entryId: string) {
+  return prisma.tournamentMatch.findFirst({
+    where: { tournamentId, status: { not: "done" }, OR: [{ redEntryId: entryId }, { blueEntryId: entryId }] },
+    orderBy: [{ round: "asc" }, { slot: "asc" }],
+  });
+}
+
+/** Both competitors must see the same earliest unresolved fixture. */
+async function mutuallyCurrent(slot: { id: string; tournamentId: string; redEntryId: string | null; blueEntryId: string | null }, knownCurrentEntry?: string | null): Promise<boolean> {
+  if (!slot.redEntryId || !slot.blueEntryId) return false;
+  const entries = [slot.redEntryId, slot.blueEntryId].filter((id) => id !== knownCurrentEntry);
+  const current = await Promise.all(entries.map((id) => earliestUnresolved(slot.tournamentId, id)));
+  return current.every((match) => match?.id === slot.id);
+}
+
+/** Remove timers and commitments from a fixture neither player could fairly play. */
+async function clearBlockedSlot(slot: { id: string; readyDeadlineAt: Date | null; redReadyAt: Date | null; blueReadyAt: Date | null }): Promise<void> {
+  await prisma.tournamentMatch.updateMany({
+    where: { id: slot.id, status: "ready", matchId: null, readyDeadlineAt: slot.readyDeadlineAt, redReadyAt: slot.redReadyAt, blueReadyAt: slot.blueReadyAt },
+    data: { readyDeadlineAt: null, redReadyAt: null, blueReadyAt: null },
+  });
 }
 
 /** Push the current myMatch state to both competitors of a slot. */
@@ -159,6 +180,30 @@ async function broadcastSlotState(io: IOServer, tournamentId: string, userIds: A
     const state = await myTournamentMatch(tournamentId, uid).catch(() => null);
     io.to(`presence:${uid}`).emit(EV.tournamentMatchState, state);
   }
+}
+
+/** A result can unblock the next opponents of the two competitors. */
+async function broadcastNextOpponents(io: IOServer, slot: { tournamentId: string; redEntryId: string | null; blueEntryId: string | null }): Promise<void> {
+  const tournament = await prisma.tournament.findUnique({ where: { id: slot.tournamentId }, select: { format: true } });
+  if (tournament?.format !== "ROUND_ROBIN") return;
+  const entries = [slot.redEntryId, slot.blueEntryId].filter((id): id is string => !!id);
+  const next = await Promise.all(entries.map((id) => prisma.tournamentMatch.findFirst({
+    where: { tournamentId: slot.tournamentId, status: { not: "done" }, OR: [{ redEntryId: id }, { blueEntryId: id }] },
+    orderBy: [{ round: "asc" }, { slot: "asc" }],
+  })));
+  const opponentIds = next.flatMap((match, index) => !match ? [] : [match.redEntryId === entries[index] ? match.blueEntryId : match.redEntryId])
+    .filter((id): id is string => !!id && !entries.includes(id));
+  const opponents = await prisma.tournamentEntry.findMany({ where: { id: { in: opponentIds } }, select: { userId: true } });
+  await broadcastSlotState(io, slot.tournamentId, opponents.map((entry) => entry.userId));
+}
+
+/** Refresh both competitors and any opponents unblocked by an admin result. */
+export async function broadcastReportedTournamentResult(io: IOServer, tmId: string): Promise<void> {
+  const slot = await prisma.tournamentMatch.findUnique({ where: { id: tmId } });
+  if (!slot) return;
+  const users = await seatUsers(slot);
+  await broadcastSlotState(io, slot.tournamentId, [users.redUserId, users.blueUserId]);
+  await broadcastNextOpponents(io, slot);
 }
 
 /** The two seated users of a slot (null where a side is empty). */
@@ -219,61 +264,53 @@ export async function markReady(io: IOServer, tmId: string, userId: string): Pro
   // either: an absent opponent on the earliest fixture is resolved by that
   // fixture's own no-show forfeit, which then promotes the next one.
   const myEntryId = iAmRed ? slot.redEntryId : slot.blueEntryId;
-  const currentSlot = await prisma.tournamentMatch.findFirst({
-    where: {
-      tournamentId: slot.tournamentId,
-      status: { not: "done" },
-      OR: [{ redEntryId: myEntryId }, { blueEntryId: myEntryId }],
-    },
-    orderBy: [{ round: "asc" }, { slot: "asc" }],
-    select: { id: true },
-  });
-  if (currentSlot && currentSlot.id !== tmId) {
+  const currentSlot = myEntryId ? await earliestUnresolved(slot.tournamentId, myEntryId) : null;
+  if (!currentSlot || currentSlot.id !== tmId) {
     throw err.conflict("NOT_YOUR_CURRENT_MATCH", "Finish your current match first");
   }
 
-  const alreadyReady = (iAmRed ? slot.redReadyAt : slot.blueReadyAt) != null;
-  const opponentReady = (iAmRed ? slot.blueReadyAt : slot.redReadyAt) != null;
+  if (!(await mutuallyCurrent(slot, myEntryId))) {
+    if (slot.readyDeadlineAt || slot.redReadyAt || slot.blueReadyAt) await clearBlockedSlot(slot);
+    throw err.conflict("OPPONENT_BUSY", "Your opponent must finish an earlier match first");
+  }
 
+  const alreadyReady = (iAmRed ? slot.redReadyAt : slot.blueReadyAt) != null;
+  let wroteReady = false;
   if (!alreadyReady) {
     const now = new Date();
-    // Arm the opponent's no-show clock on the FIRST ready only. `readyDeadlineAt`
-    // is written conditionally (only when still null) so a simultaneous pair of
-    // first-readies can't move the deadline later than the earliest one.
-    const armDeadline = slot.readyDeadlineAt == null;
-    const deadline = armDeadline ? new Date(now.getTime() + tournament.readyWindowSec * 1000) : slot.readyDeadlineAt;
-
-    await prisma.tournamentMatch.updateMany({
-      where: { id: tmId, ...(iAmRed ? { redReadyAt: null } : { blueReadyAt: null }) },
-      data: {
-        ...(iAmRed ? { redReadyAt: now } : { blueReadyAt: now }),
-        ...(armDeadline ? { readyDeadlineAt: deadline } : {}),
-      },
+    const deadline = new Date(now.getTime() + tournament.readyWindowSec * 1000);
+    const ownReadyIsNull = iAmRed ? { redReadyAt: null } : { blueReadyAt: null };
+    const readyAt = iAmRed ? { redReadyAt: now } : { blueReadyAt: now };
+    // Claim a null deadline and record readiness together. If another player
+    // or the organiser timer won the deadline race, only write readiness.
+    const armed = await prisma.tournamentMatch.updateMany({
+      where: { id: tmId, status: "ready", matchId: null, readyDeadlineAt: null, ...ownReadyIsNull },
+      data: { ...readyAt, readyDeadlineAt: deadline },
     });
-
-    if (armDeadline && deadline) {
-      // Prompt firing; the sweeper is what makes it certain (jobs are at-most-once).
-      await scheduleJob("tournament-noshow", tmId, Math.max(0, deadline.getTime() - now.getTime()), { tmId });
-    }
-
-    // Warn the other side that their clock is running. This is the ONLY signal a
-    // player gets before losing a match they never saw, so it is sent on every
-    // first-ready — not only when this call armed the deadline, since the
-    // organiser start timer may have armed it earlier.
-    if (!opponentReady) {
-      const fresh = await prisma.tournamentMatch.findUnique({ where: { id: tmId } });
-      if (fresh) await notifyOpponentReadied(fresh);
+    wroteReady = armed.count > 0;
+    if (wroteReady) {
+      await scheduleJob("tournament-noshow", tmId, Math.max(0, deadline.getTime() - Date.now()), { tmId });
+    } else {
+      const readyWrite = await prisma.tournamentMatch.updateMany({
+        where: { id: tmId, status: "ready", matchId: null, ...ownReadyIsNull },
+        data: readyAt,
+      });
+      wroteReady = readyWrite.count > 0;
     }
   }
 
-  // Second ready → play ball.
-  if (opponentReady || alreadyReady) {
-    const fresh = await prisma.tournamentMatch.findUnique({ where: { id: tmId } });
-    if (fresh && fresh.redReadyAt && fresh.blueReadyAt && !fresh.matchId) {
-      await autoStartMatch(io, tmId);
-      // autoStartMatch broadcasts tournamentStart + state itself.
-      return myTournamentMatch(slot.tournamentId, userId);
-    }
+  // Both first-readies may have read the same old snapshot. Always inspect
+  // the committed state after our write so one of them starts the match.
+  const fresh = await prisma.tournamentMatch.findUnique({ where: { id: tmId } });
+  if (!fresh || fresh.status !== "ready") {
+    throw err.conflict("SLOT_NOT_READY", "This match is no longer available to ready");
+  }
+  if (fresh.redReadyAt && fresh.blueReadyAt && !fresh.matchId) {
+    await autoStartMatch(io, tmId);
+    return myTournamentMatch(slot.tournamentId, userId);
+  }
+  if (wroteReady && !fresh.matchId && Boolean(fresh.redReadyAt) !== Boolean(fresh.blueReadyAt)) {
+    await notifyOpponentReadied(fresh);
   }
 
   await broadcastSlotState(io, slot.tournamentId, [redUserId, blueUserId]);
@@ -406,17 +443,16 @@ export async function advanceForSettledMatch(io: IOServer, matchId: string): Pro
     throw e;
   }
 
-  // Both players may now have a NEXT slot — push fresh state to each.
+  // Other round-robin players can now be unblocked as well.
   await broadcastSlotState(io, slot.tournamentId, [redUserId, blueUserId]);
+  await broadcastNextOpponents(io, slot);
 }
 
 // ─────────────────────────── No-show forfeit ───────────────────────────
 
 /**
- * Forfeit a slot whose ready deadline expired with only one player ready.
- *
- * The player who showed up advances. The "neither ready" case cannot happen: the
- * deadline only exists because somebody readied, and there is no un-ready.
+ * Resolve an expired playable fixture: the ready player advances, or the
+ * better seed advances if neither player used the organiser start window.
  *
  * Safe to call repeatedly on the same slot — every exit path re-reads current
  * state, and `reportResult` refuses an already-resolved slot.
@@ -426,6 +462,38 @@ export async function resolveNoShow(io: IOServer, tmId: string): Promise<boolean
   if (!slot) return false;
   if (slot.status !== "ready" || slot.matchId) return false; // started or already decided
   if (!slot.readyDeadlineAt || slot.readyDeadlineAt.getTime() > Date.now()) return false; // not expired
+
+  if (!(await mutuallyCurrent(slot))) {
+    await clearBlockedSlot(slot);
+    const users = await seatUsers(slot);
+    await broadcastSlotState(io, slot.tournamentId, [users.redUserId, users.blueUserId]);
+    return false;
+  }
+
+  // A legacy deadline may have expired while an earlier fixture was still
+  // unresolved, then become current before its delayed job runs. Such a clock
+  // cannot have been valid when it expired; give the pair a fresh window.
+  const tournament = await prisma.tournament.findUnique({ where: { id: slot.tournamentId }, select: { format: true } });
+  if (tournament?.format === "ROUND_ROBIN") {
+    const previous = await prisma.tournamentMatch.findFirst({
+      where: {
+        tournamentId: slot.tournamentId, status: "done", resolvedAt: { gte: slot.readyDeadlineAt },
+        AND: [
+          { OR: [{ round: { lt: slot.round } }, { round: slot.round, slot: { lt: slot.slot } }] },
+          { OR: [
+            { redEntryId: { in: [slot.redEntryId!, slot.blueEntryId!] } },
+            { blueEntryId: { in: [slot.redEntryId!, slot.blueEntryId!] } },
+          ] },
+        ],
+      }, select: { id: true },
+    });
+    if (previous) {
+      await clearBlockedSlot(slot);
+      const users = await seatUsers(slot);
+      await broadcastSlotState(io, slot.tournamentId, [users.redUserId, users.blueUserId]);
+      return false;
+    }
+  }
 
   const redReady = slot.redReadyAt != null;
   const blueReady = slot.blueReadyAt != null;
@@ -475,6 +543,7 @@ export async function resolveNoShow(io: IOServer, tmId: string): Promise<boolean
 
   const { redUserId, blueUserId } = await seatUsers(slot);
   await broadcastSlotState(io, slot.tournamentId, [redUserId, blueUserId]);
+  await broadcastNextOpponents(io, slot);
   return true;
 }
 
@@ -508,61 +577,96 @@ export async function sweepTournamentReadyChecks(io: IOServer): Promise<{ forfei
   let advanced = 0;
 
   // (a) Expired ready deadlines.
-  const expired = await prisma.tournamentMatch.findMany({
-    where: { status: "ready", matchId: null, readyDeadlineAt: { lte: new Date() } },
-    select: { id: true },
-    take: 100,
-  });
-  for (const row of expired) {
-    try {
-      if (await resolveNoShow(io, row.id)) forfeited++;
-    } catch (e) {
-      console.error("[tournament-live] no-show sweep failed", row.id, e);
-    }
-  }
-
-  // (a2) ORGANISER START TIMER — arm the clock on fixtures nobody has readied.
-  //
-  // readyWindowSec is armed by the FIRST Ready, which means a fixture where
-  // neither player turns up carries no deadline at all and is never swept: it
-  // blocks its round, and the round blocks the tournament. Where the organiser
-  // has set startWindowSec, the clock instead starts from the moment the
-  // fixture is playable, so an absent player is resolved whether or not their
-  // opponent is there to start it.
-  //
-  // Armed HERE rather than at every place a fixture becomes ready — there are a
-  // dozen of those across five formats, and each would be a chance to forget
-  // one. The cost is that the clock starts at the next sweep tick rather than
-  // the exact instant, which is immaterial against a window measured in
-  // minutes. Only ever WRITES a null deadline, so it can never move a deadline
-  // a player's Ready already set.
-  const unarmed = await prisma.tournamentMatch.findMany({
-    where: {
-      status: "ready",
-      matchId: null,
-      readyDeadlineAt: null,
-      tournament: { status: "RUNNING", startWindowSec: { not: null } },
-    },
-    select: { id: true, tournament: { select: { startWindowSec: true } } },
-    take: 200,
-  });
-  for (const row of unarmed) {
-    const window = row.tournament.startWindowSec;
-    if (!window) continue;
-    const deadline = new Date(Date.now() + window * 1000);
-    // Conditional on still being null so a Ready landing in this same instant
-    // wins, rather than having its (earlier) deadline pushed out.
-    const armed = await prisma.tournamentMatch.updateMany({
-      where: { id: row.id, readyDeadlineAt: null, status: "ready", matchId: null },
-      data: { readyDeadlineAt: deadline },
-    });
-    if (armed.count > 0) {
-      await scheduleJob("tournament-noshow", row.id, Math.max(0, deadline.getTime() - Date.now()), { tmId: row.id });
-      const slot = await prisma.tournamentMatch.findUnique({ where: { id: row.id } });
-      // Nobody has acted yet, so BOTH players need telling — that is the whole
-      // point of a clock that starts without a player starting it.
-      if (slot) await notifyFixtureClockStarted(slot, deadline);
-    }
+  // Page through all candidate IDs: blocked fixtures must not fill a fixed
+  // batch forever and starve playable fixtures later in the table.
+  let expiredProcessed = 0;
+  let newlyArmed = 0;
+  for (const phase of ["clean", "process"] as const) {
+    let cursor: string | undefined;
+    const earliest = new Map<string, Map<string, string>>();
+    do {
+      const rows = await prisma.tournamentMatch.findMany({
+        where: {
+          status: "ready", matchId: null,
+          ...(phase === "clean" ? {
+            tournament: { format: "ROUND_ROBIN" as const },
+            OR: [{ readyDeadlineAt: { not: null } }, { redReadyAt: { not: null } }, { blueReadyAt: { not: null } }],
+          } : {
+            OR: [
+              { readyDeadlineAt: { lte: new Date() } },
+              { readyDeadlineAt: null, tournament: { status: "RUNNING" as const, startWindowSec: { not: null } } },
+            ],
+          }),
+        },
+        include: { tournament: { select: { status: true, startWindowSec: true, format: true } } },
+        orderBy: { id: "asc" }, take: 200,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      if (!rows.length) break;
+      cursor = rows[rows.length - 1]!.id;
+      for (const row of rows) {
+        try {
+          let playable = true;
+          if (row.tournament.format === "ROUND_ROBIN") {
+            let current = earliest.get(row.tournamentId);
+            if (!current) {
+              current = new Map<string, string>();
+              const fixtures = await prisma.tournamentMatch.findMany({
+                where: { tournamentId: row.tournamentId, status: { not: "done" } },
+                select: { id: true, redEntryId: true, blueEntryId: true },
+                orderBy: [{ round: "asc" }, { slot: "asc" }],
+              });
+              for (const fixture of fixtures) {
+                for (const entry of [fixture.redEntryId, fixture.blueEntryId]) {
+                  if (entry && !current.has(entry)) current.set(entry, fixture.id);
+                }
+              }
+              earliest.set(row.tournamentId, current);
+            }
+            playable = !!row.redEntryId && !!row.blueEntryId && current.get(row.redEntryId) === row.id && current.get(row.blueEntryId) === row.id;
+          }
+          if (!playable) {
+            if (row.readyDeadlineAt || row.redReadyAt || row.blueReadyAt) {
+              await clearBlockedSlot(row);
+              const users = await seatUsers(row);
+              await broadcastSlotState(io, row.tournamentId, [users.redUserId, users.blueUserId]);
+            }
+            continue;
+          }
+          if (phase === "clean") continue;
+          if (row.readyDeadlineAt) {
+            if (row.readyDeadlineAt.getTime() <= Date.now() && expiredProcessed < 100) {
+              if (await resolveNoShow(io, row.id)) {
+                expiredProcessed++;
+                forfeited++;
+                earliest.delete(row.tournamentId);
+              }
+            }
+            continue;
+          }
+          const window = row.tournament.status === "RUNNING" ? row.tournament.startWindowSec : null;
+          if (!window || newlyArmed >= 200) continue;
+          const deadline = new Date(Date.now() + window * 1000);
+          const armed = await prisma.tournamentMatch.updateMany({
+            where: { id: row.id, readyDeadlineAt: null, status: "ready", matchId: null },
+            data: { readyDeadlineAt: deadline },
+          });
+          if (armed.count) {
+            newlyArmed++;
+            await scheduleJob("tournament-noshow", row.id, Math.max(0, deadline.getTime() - Date.now()), { tmId: row.id });
+            const slot = await prisma.tournamentMatch.findUnique({ where: { id: row.id } });
+            if (slot) {
+              await notifyFixtureClockStarted(slot, deadline);
+              const users = await seatUsers(slot);
+              await broadcastSlotState(io, slot.tournamentId, [users.redUserId, users.blueUserId]);
+            }
+          }
+        } catch (e) {
+          console.error("[tournament-live] ready sweep failed", row.id, e);
+        }
+      }
+      if (rows.length < 200) break;
+    } while (true);
   }
 
   // (b) Settled matches whose slot never advanced.

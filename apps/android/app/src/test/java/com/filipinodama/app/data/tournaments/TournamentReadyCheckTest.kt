@@ -53,6 +53,12 @@ class TournamentReadyCheckTest {
     }
 
     @Test
+    fun `a busy opponent blocks readiness while a live match remains rejoinable`() {
+        assertEquals(YourMatchState.OPPONENT_BUSY, yourMatchState(myMatch().copy(opponentBusy = true)))
+        assertEquals(YourMatchState.LIVE, yourMatchState(myMatch(matchId = "m1").copy(opponentBusy = true)))
+    }
+
+    @Test
     fun `an opponent who readied first still leaves us on the Ready button`() {
         assertEquals(YourMatchState.CAN_READY, yourMatchState(myMatch(opponentReady = true)))
     }
