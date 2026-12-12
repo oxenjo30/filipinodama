@@ -584,6 +584,7 @@ export async function sweepTournamentReadyChecks(io: IOServer): Promise<{ forfei
   for (const phase of ["clean", "process"] as const) {
     let cursor: string | undefined;
     const earliest = new Map<string, Map<string, string>>();
+    let hasMore = false;
     do {
       const rows = await prisma.tournamentMatch.findMany({
         where: {
@@ -602,6 +603,7 @@ export async function sweepTournamentReadyChecks(io: IOServer): Promise<{ forfei
         orderBy: { id: "asc" }, take: 200,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
+      hasMore = rows.length === 200;
       if (!rows.length) break;
       cursor = rows[rows.length - 1]!.id;
       for (const row of rows) {
@@ -665,8 +667,7 @@ export async function sweepTournamentReadyChecks(io: IOServer): Promise<{ forfei
           console.error("[tournament-live] ready sweep failed", row.id, e);
         }
       }
-      if (rows.length < 200) break;
-    } while (true);
+    } while (hasMore);
   }
 
   // (b) Settled matches whose slot never advanced.
