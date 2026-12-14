@@ -85,6 +85,8 @@ const PROSE_CSS = `
 .fd-article pre code{background:none;border:none;padding:0}
 .fd-article .fd-position-description{margin:1.2em 0;padding:16px;border:1px solid rgba(232,184,75,.2);border-radius:10px;background:rgba(15,8,32,.5)}
 .fd-article img{max-width:100%;height:auto;border-radius:10px}
+.fd-article .fd-numbered-board{margin:1.2em 0}
+.fd-article .fd-numbered-board img{display:block;width:100%;max-width:480px}
 .fd-article table{width:100%;border-collapse:collapse;margin:0 0 1.2em;display:block;overflow-x:auto}
 .fd-article th,.fd-article td{border:1px solid rgba(232,184,75,.2);padding:8px 12px;text-align:left}
 .fd-article th{color:var(--gold-lt);font-weight:700}

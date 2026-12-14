@@ -16,7 +16,7 @@ import { SiteHead, faqJsonLd, canonical, SITE } from "../../lib/seo";
 export const PLAY_FAQ: { q: string; a: string }[] = [
   {
     q: "Can I play Filipino Dama online for free?",
-    a: "Yes. FilipinoDama Royal is free to play in your browser — no download or installation. Practice against the AI without even signing in, or create a free account for online multiplayer and ranked play.",
+    a: "Yes. Play in your browser without a download. AI practice needs no sign-in; casual and private online games accept a guest session, while ranked play requires a free account.",
   },
   {
     q: "Can I play dama against the computer?",
@@ -24,19 +24,19 @@ export const PLAY_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can I play dama online with friends?",
-    a: "Yes. Create a private room and share its invite code — your friend joins from any device. Quick Match also pairs you with online players of similar skill for casual games.",
+    a: "Yes. Sign in or play as a guest to create a private room and share its invite code. Quick Match offers casual games against other online players.",
   },
   {
     q: "How does ranked dama work?",
-    a: "Ranked matches are rated: winning earns trophies (+25 per win) that move you up the seasonal ladder and leaderboards. Ranked requires a free account so your rating and match history are saved.",
+    a: "Ranked matches are rated, and a win earns 25 trophies toward the ladder. Ranked requires a free, non-guest account.",
   },
   {
     q: "Can I play Filipino Dama on my phone?",
-    a: "Yes. The site is mobile-first and installable as an app from the browser, and FilipinoDama Royal is also available for Android. Your account, rating, and cosmetics sync across web and mobile.",
+    a: "Yes. You can open the game in a browser on your phone and choose a play mode from this page.",
   },
   {
-    q: "Is this real Filipino Dama rules?",
-    a: "Yes — mandatory captures, the maximum-capture rule, backward captures for men, and the flying dama (king), enforced by the game engine. See the full rules guide for details.",
+    q: "Which Filipino Dama rules does the game use?",
+    a: "Captures are mandatory, and you must take a sequence capturing the most pieces. Men can capture backward, and crowned damas move along open diagonals. See the full rules guide for details.",
   },
 ];
 
@@ -82,27 +82,30 @@ export function PlaySeo() {
           <p style={P}>
             <strong>FilipinoDama Royal</strong> is the home of Filipino Dama online: the authentic
             Philippine checkers game — mandatory captures, maximum-capture rule, flying damas —
-            playable free in any browser. Jump straight into a match against the AI without an
-            account, or sign up free to face real players in casual and ranked multiplayer.
+            playable free in your browser. Choose AI practice without signing in, or start an
+            online game with a guest session. Ranked matches require a free account.
           </p>
 
           <h3 style={H3}>Four ways to play</h3>
           <p style={P}>
             <strong>Play vs AI</strong> — three difficulty levels, no sign-in needed, perfect for
-            learning the forced-capture rhythm. <strong>Quick Match</strong> — casual online games
-            against similar-skill players. <strong>Ranked</strong> — climb the seasonal ladder at
-            +25 trophies per win, with leaderboards, seasons, and tournaments.{" "}
-            <strong>Private rooms</strong> — create a room, share the code, and play a friend on
-            any device.
+            learning the forced-capture rhythm. <strong>Quick Match</strong> — casual online games.
+            <strong> Ranked</strong> — play rated matches and earn 25 trophies per win.{" "}
+            <strong>Private rooms</strong> — create a room and share its code with a friend.
           </p>
 
           <h3 style={H3}>Authentic rules, fair play</h3>
           <p style={P}>
-            Every match runs on a server-checked engine enforcing the real{" "}
+            The game follows the{" "}
             <Link to="/learn" style={{ color: "var(--gold)" }}>Filipino Dama rules</Link>: captures
-            are mandatory, the longest capture line is required, men capture forward and backward,
-            and a crowned dama flies the full diagonal. Ready to win more?{" "}
+            are mandatory, the sequence capturing the most pieces is required, men can capture
+            forward and backward, and a crowned dama moves along open diagonals. Ready to win more?{" "}
             <Link to="/strategy" style={{ color: "var(--gold)" }}>Learn dama strategy</Link>.
+          </p>
+          <p style={P}>
+            In an online Dama game, why might a one-piece jump be unavailable? If another legal
+            sequence captures two pieces, you must take that longer capture instead. Review the{" "}
+            <Link to="/learn#quick-rules" style={{ color: "var(--gold)" }}>quick rules</Link> before your first match.
           </p>
 
           <h2 style={{ ...H2, marginTop: 28 }}>Playing Online — FAQ</h2>

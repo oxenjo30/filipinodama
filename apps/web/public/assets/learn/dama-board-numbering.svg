@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
+  <title id="title">Filipino Dama starting board and square numbers</title>
+  <desc id="desc">Eight by eight board with playable squares numbered 1 through 32 from top to bottom. Blue occupies 1 through 12; red occupies 21 through 32 and moves first.</desc>
+  <defs>
+    <radialGradient id="blue" cx="35%" cy="30%"><stop stop-color="#386bb2"/><stop offset="1" stop-color="#183d78"/></radialGradient>
+    <radialGradient id="red" cx="35%" cy="30%"><stop stop-color="#a32c3a"/><stop offset="1" stop-color="#69141e"/></radialGradient>
+    <g id="disc"><circle r="31" stroke="#e8b84b" stroke-width="2"/><circle r="25" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/></g>
+  </defs>
+  <rect width="640" height="640" fill="#ece5d5"/>
+  <g font-family="Arial,sans-serif" font-size="34" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fff">
+    <rect x="80" y="0" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="120" y="40" fill="url(#blue)"/>
+    <text x="120" y="40">1</text>
+    <rect x="240" y="0" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="280" y="40" fill="url(#blue)"/>
+    <text x="280" y="40">2</text>
+    <rect x="400" y="0" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="440" y="40" fill="url(#blue)"/>
+    <text x="440" y="40">3</text>
+    <rect x="560" y="0" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="600" y="40" fill="url(#blue)"/>
+    <text x="600" y="40">4</text>
+    <rect x="0" y="80" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="40" y="120" fill="url(#blue)"/>
+    <text x="40" y="120">5</text>
+    <rect x="160" y="80" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="200" y="120" fill="url(#blue)"/>
+    <text x="200" y="120">6</text>
+    <rect x="320" y="80" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="360" y="120" fill="url(#blue)"/>
+    <text x="360" y="120">7</text>
+    <rect x="480" y="80" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="520" y="120" fill="url(#blue)"/>
+    <text x="520" y="120">8</text>
+    <rect x="80" y="160" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="120" y="200" fill="url(#blue)"/>
+    <text x="120" y="200">9</text>
+    <rect x="240" y="160" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="280" y="200" fill="url(#blue)"/>
+    <text x="280" y="200">10</text>
+    <rect x="400" y="160" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="440" y="200" fill="url(#blue)"/>
+    <text x="440" y="200">11</text>
+    <rect x="560" y="160" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="600" y="200" fill="url(#blue)"/>
+    <text x="600" y="200">12</text>
+    <rect x="0" y="240" width="80" height="80" fill="#2a2f3b"/>
+    <text x="40" y="280">13</text>
+    <rect x="160" y="240" width="80" height="80" fill="#2a2f3b"/>
+    <text x="200" y="280">14</text>
+    <rect x="320" y="240" width="80" height="80" fill="#2a2f3b"/>
+    <text x="360" y="280">15</text>
+    <rect x="480" y="240" width="80" height="80" fill="#2a2f3b"/>
+    <text x="520" y="280">16</text>
+    <rect x="80" y="320" width="80" height="80" fill="#2a2f3b"/>
+    <text x="120" y="360">17</text>
+    <rect x="240" y="320" width="80" height="80" fill="#2a2f3b"/>
+    <text x="280" y="360">18</text>
+    <rect x="400" y="320" width="80" height="80" fill="#2a2f3b"/>
+    <text x="440" y="360">19</text>
+    <rect x="560" y="320" width="80" height="80" fill="#2a2f3b"/>
+    <text x="600" y="360">20</text>
+    <rect x="0" y="400" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="40" y="440" fill="url(#red)"/>
+    <text x="40" y="440">21</text>
+    <rect x="160" y="400" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="200" y="440" fill="url(#red)"/>
+    <text x="200" y="440">22</text>
+    <rect x="320" y="400" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="360" y="440" fill="url(#red)"/>
+    <text x="360" y="440">23</text>
+    <rect x="480" y="400" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="520" y="440" fill="url(#red)"/>
+    <text x="520" y="440">24</text>
+    <rect x="80" y="480" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="120" y="520" fill="url(#red)"/>
+    <text x="120" y="520">25</text>
+    <rect x="240" y="480" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="280" y="520" fill="url(#red)"/>
+    <text x="280" y="520">26</text>
+    <rect x="400" y="480" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="440" y="520" fill="url(#red)"/>
+    <text x="440" y="520">27</text>
+    <rect x="560" y="480" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="600" y="520" fill="url(#red)"/>
+    <text x="600" y="520">28</text>
+    <rect x="0" y="560" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="40" y="600" fill="url(#red)"/>
+    <text x="40" y="600">29</text>
+    <rect x="160" y="560" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="200" y="600" fill="url(#red)"/>
+    <text x="200" y="600">30</text>
+    <rect x="320" y="560" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="360" y="600" fill="url(#red)"/>
+    <text x="360" y="600">31</text>
+    <rect x="480" y="560" width="80" height="80" fill="#2a2f3b"/>
+    <use href="#disc" x="520" y="600" fill="url(#red)"/>
+    <text x="520" y="600">32</text>
+  </g>
+</svg>

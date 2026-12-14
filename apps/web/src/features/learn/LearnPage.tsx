@@ -141,8 +141,8 @@ function MiniBoard() {
     for (let c = 0; c < 8; c++) {
       const playable = (r + c) % 2 === 1;
       let col: "red" | "blue" | null = null;
-      if (playable && r < 3) col = "red";
-      if (playable && r > 4) col = "blue";
+      if (playable && r < 3) col = "blue";
+      if (playable && r > 4) col = "red";
       const red = col === "red";
       const face = red
         ? "radial-gradient(circle at 38% 27%,#ff8790 0%,#e5434f 38%,#a81f2b 70%,#67101a 100%)"
@@ -606,6 +606,9 @@ export function LearnPage() {
           <div style={{ font: "500 13px Inter", color: "var(--ink)", marginTop: 10 }}>
             Filipino Dama uses 12 pieces per player, mandatory maximum captures, backward captures for men, and long-range flying kings.
           </div>
+          <a href="#quick-rules" style={{ display: "inline-block", marginTop: 10, color: "var(--gold)", font: "600 13px Inter" }}>
+            Jump to quick rules and board setup
+          </a>
         </div>
 
         {/* How to Move & Capture */}

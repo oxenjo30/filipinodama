@@ -221,16 +221,16 @@ async function writeSitemap(live) {
 
   const urls = [
     `  <url>\n    <loc>${ORIGIN}/</loc>${lastmod(latest)}\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>`,
-    `  <url>\n    <loc>${ORIGIN}/learn</loc>${learnAlts}\n    <changefreq>monthly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+    `  <url>\n    <loc>${ORIGIN}/learn</loc>${lastmod("2026-12-14")}${learnAlts}\n    <changefreq>monthly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${ORIGIN}/strategy</loc>${strategyAlts}\n    <changefreq>monthly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${ORIGIN}/tl/learn</loc>${learnAlts}\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
     `  <url>\n    <loc>${ORIGIN}/tl/strategy</loc>${strategyAlts}\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
-    `  <url>\n    <loc>${ORIGIN}/play</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+    `  <url>\n    <loc>${ORIGIN}/play</loc>${lastmod("2026-12-14")}\n    <changefreq>monthly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     `  <url>\n    <loc>${ORIGIN}/traditional-filipino-games</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
     `  <url>\n    <loc>${ORIGIN}/blog</loc>${lastmod(latest)}\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`,
     ...live.map(
       (a) =>
-        `  <url>\n    <loc>${ORIGIN}/blog/${a.slug}</loc>${lastmod(a.datePublished)}\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`,
+        `  <url>\n    <loc>${ORIGIN}/blog/${a.slug}</loc>${lastmod(a.dateModified ?? a.datePublished)}\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`,
     ),
   ];
 
