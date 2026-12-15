@@ -11,8 +11,9 @@ import { SiteHead, faqJsonLd, howToJsonLd, canonical, SITE } from "../../lib/seo
  * the engine-verified English source: men move forward only but capture forward
  * AND backward; captures are mandatory; maximum-capture is required; the dama is
  * a flying king that cannot pass over its own pieces or two enemy pieces in a
- * row; mid-chain promotion continues the capture as a dama; 40-move inactivity
- * draw. Do NOT edit the rules facts here without re-checking RulesGuide.tsx /
+ * row; promotion ends the capture turn; 40 consecutive individual king moves
+ * without capture or promotion, or threefold repetition, result in a draw.
+ * Do NOT edit the rules facts here without re-checking RulesGuide.tsx /
  * the engine.
  *
  * I18N: self-canonical at /tl/learn with a full reciprocal hreflang set
@@ -42,7 +43,7 @@ export const RULES_FAQ_TL: { q: string; a: string }[] = [
   },
   {
     q: "Paano nagiging dama ang isang pyesa?",
-    a: "Nagiging dama ang pyesa sa sandaling dumapo ito sa pinakadulong hanay — ang hanay kung saan nagsimula ang mga pyesa ng kalaban. Kapag naabot iyon sa gitna ng sunud-sunod na kain, agad itong nakokoronahan at maaaring magpatuloy sa pagkain bilang dama sa parehong turn.",
+    a: "Nagiging dama ang pyesa kapag dumapo ito sa pinakadulong hanay kung saan nagsimula ang mga pyesa ng kalaban. Kung naabot nito ang hanay habang kumakain, doon nagtatapos ang turn. Sa susunod nitong turn pa ito makakagalaw o makakakain bilang dama.",
   },
   {
     q: "Paano gumagalaw ang dama?",
@@ -54,7 +55,7 @@ export const RULES_FAQ_TL: { q: string; a: string }[] = [
   },
   {
     q: "Paano manalo sa dama?",
-    a: "Panalo ka kapag naubos mo ang lahat ng pyesa ng kalaban, o kapag wala na siyang legal na galaw sa kanyang turn. Puwede ring magtapos ang laro sa tabla (draw) — halimbawa, kapag walang pag-usad ang magkabilang panig sa loob ng 40 sunud-sunod na galaw nang walang kain o pag-abante ng ordinaryong pyesa.",
+    a: "Panalo ka kapag naubos mo ang lahat ng pyesa ng kalaban, o kapag wala na siyang legal na galaw sa kanyang turn. Tabla pagkatapos ng 40 sunud-sunod na indibiduwal na galaw ng mga dama ng magkabilang panig nang walang kain o koronasyon. Tabla rin sa ikatlong paglitaw ng parehong posisyon kung iisang panig din ang susunod na gagalaw.",
   },
   {
     q: "Pareho ba ang dama at checkers?",
@@ -65,15 +66,15 @@ export const RULES_FAQ_TL: { q: string; a: string }[] = [
 export const HOWTO_STEPS_TL: { name: string; text: string }[] = [
   {
     name: "Ihanda ang board",
-    text: "Gumamit ng 8×8 na board. Tig-12 pyesa ang bawat manlalaro sa maiitim na parisukat ng tatlong hanay na pinakamalapit sa kanya. Blangko muna ang dalawang gitnang hanay.",
+    text: "Gumamit ng 8×8 na board na may maitim na parisukat sa ibabang kaliwang sulok ng bawat manlalaro. Tig-12 pyesa ang bawat panig sa tatlong pinakamalapit na hanay. Bakante ang dalawang gitnang hanay. Sa site na ito, nasa ibaba ang pula at siya ang unang gagalaw. Nasa itaas ang asul.",
   },
   {
     name: "Gumalaw nang pahilis paabante",
-    text: "Magsalitan ang dalawang manlalaro. Sa iyong turn, iusog ang isang pyesa nang isang parisukat, pahilis paabante, papunta sa bakanteng maitim na parisukat.",
+    text: "Magsalitan ang dalawang manlalaro. Kung walang maaaring kainin, iusog ang isang ordinaryong pyesa nang isang parisukat, pahilis paabante, papunta sa bakanteng maitim na parisukat.",
   },
   {
     name: "Kumain sa pamamagitan ng paglundag",
-    text: "Kapag may pyesa ng kalaban sa katabing diagonal at bakante ang parisukat sa likod nito, dapat mo itong lundagan at tanggalin. Nakakakain ang ordinaryong pyesa paabante at paatras. Ang sunud-sunod na lundag sa iisang turn ay pinapayagan — at sapilitan kapag available.",
+    text: "Kapag may pyesa ng kalaban sa katabing diagonal at bakante ang parisukat sa likod nito, dapat mo itong lundagan. Nakakakain ang ordinaryong pyesa paabante at paatras. Magpatuloy sa sunud-sunod na kain kung maaari, maliban kung umabot sa dulong hanay at nakoronahan ang pyesa.",
   },
   {
     name: "Piliin ang pinakamaraming makakain",
@@ -81,11 +82,11 @@ export const HOWTO_STEPS_TL: { name: string; text: string }[] = [
   },
   {
     name: "Gawing dama ang pyesa",
-    text: "Ang pyesang nakaabot sa pinakadulong hanay ay kokoronahan bilang dama. Dumadausdos ang dama nang kahit gaano kalayo sa diagonal, sa dalawang direksyon, at nakakakain mula sa malayo.",
+    text: "Ang pyesang nakaabot sa pinakadulong hanay ay kokoronahan bilang dama. Dito nagtatapos ang turn, kahit umabot ito roon sa pamamagitan ng kain. Sa susunod na turn, makakagalaw at makakakain ito bilang lumilipad na dama.",
   },
   {
     name: "Ipanalo ang laro",
-    text: "Ubusin ang mga pyesa ng kalaban, o iwanan siyang walang legal na galaw. Kapag walang pag-usad sa loob ng 40 galaw, tabla ang laro.",
+    text: "Ubusin ang mga pyesa ng kalaban, o iwanan siyang walang legal na galaw. Tabla pagkatapos ng 40 sunud-sunod na indibiduwal na galaw ng mga dama ng magkabilang panig nang walang kain o koronasyon. Tabla rin sa ikatlong paglitaw ng parehong posisyon kung iisang panig din ang susunod na gagalaw.",
   },
 ];
 
@@ -158,7 +159,7 @@ export function LearnTlPage() {
             inLanguage: "fil-PH",
             image: SITE.ogImage,
             datePublished: "2026-07-19T00:00:00Z",
-            dateModified: "2026-07-19T00:00:00Z",
+            dateModified: "2026-12-15T00:00:00+08:00",
             author: { "@type": "Organization", name: SITE.brand },
             publisher: { "@type": "Organization", name: SITE.name, logo: { "@type": "ImageObject", url: SITE.logo } },
             mainEntityOfPage: canonical("/tl/learn"),
@@ -196,6 +197,14 @@ export function LearnTlPage() {
               Read this guide in English →
             </Link>
           </p>
+          <section aria-labelledby="classroom-resources-tl" style={{ margin: "20px 0", padding: "16px 18px", border: "1px solid rgba(232,184,75,.3)", borderRadius: 10 }}>
+            <h2 id="classroom-resources-tl" style={{ ...H2, margin: "0 0 8px", fontSize: 18 }}>Gabay at gawain para sa klase</h2>
+            <p style={P}>Nasa Ingles ang dalawang PDF. I-print ang unang pahina ng gawain para sa mga mag-aaral. Nasa ikalawang pahina ang mga sagot para sa guro.</p>
+            <ul style={{ paddingLeft: 22, margin: 0 }}>
+              <li style={LI}><a href="/downloads/dama-rules-classroom-guide.pdf" style={{ color: "var(--gold)" }}>Gabay sa mga patakaran sa Ingles (PDF)</a></li>
+              <li style={LI}><a href="/downloads/dama-classroom-activity.pdf" style={{ color: "var(--gold)" }}>Gawain at mga sagot sa Ingles (PDF)</a></li>
+            </ul>
+          </section>
         </header>
 
         <h2 style={H2}>Ang Board at Pagsisimula ng Laro</h2>
@@ -206,15 +215,20 @@ export function LearnTlPage() {
         <p style={P}>
           Nilalaro ang dama sa 32 maiitim na parisukat ng standard na 8×8 checkerboard. Nagsisimula
           ang bawat manlalaro na may <strong>tig-12 pyesa</strong>, nakahanay sa maiitim na
-          parisukat ng tatlong hanay na pinakamalapit sa kanya; blangko muna ang dalawang gitnang
-          hanay. Ayon sa kaugalian, ang may puting pyesa ang unang gagalaw, at magsasalitan
-          ang dalawa — isang galaw bawat turn. Isa itong klasikong <strong>larong Pinoy</strong> na
+          parisukat ng tatlong hanay na pinakamalapit sa kanya. Blangko muna ang dalawang gitnang
+          hanay. Iharap ang board upang may maitim na parisukat sa ibabang kaliwang sulok ng bawat
+          manlalaro. Sa FilipinoDama Royal, ang pulang panig ay nasa ibaba at unang gagalaw.
+          Ang asul ay nasa itaas. Magsasalitan ang dalawa, isang turn bawat isa. Isa itong klasikong <strong>larong Pinoy</strong> na
           kayang laruin sa mesa, sa papel na ginuhitan, o{" "}
           <Link to="/play" style={{ color: "var(--gold)" }}>
             online
           </Link>
           .
         </p>
+        <figure style={{ margin: "18px auto", maxWidth: 520 }}>
+          <img src="/assets/learn/dama-board-numbering.svg" width={640} height={640} loading="lazy" decoding="async" alt="Panimulang board mula sa panig ng pula sa ibaba. Ang 32 maitim na parisukat ay may bilang mula 1 hanggang 32, mula kaliwa pakanan, mula itaas pababa. Nasa 1–12 ang asul, nasa 21–32 ang pula, at bakante ang 13–20." style={{ display: "block", width: "100%", height: "auto", borderRadius: 10 }} />
+          <figcaption style={{ ...P, margin: "8px 0 0", fontSize: 13 }}>Panimulang ayos: unang gagalaw ang pula pataas. Ang mga numero ay tumutukoy sa mga parisukat na ginagamit sa laro.</figcaption>
+        </figure>
 
         <h2 style={H2}>Paano Gumagalaw ang mga Pyesa?</h2>
         <p style={P}>
@@ -237,9 +251,9 @@ export function LearnTlPage() {
         <ul style={{ paddingLeft: 22, margin: "0 0 12px" }}>
           <li style={LI}>
             <strong>Sunud-sunod na kain:</strong> kapag ang lumundag na pyesa ay dumapo sa
-            puwestong may panibagong makakain, dapat itong magpatuloy sa paglundag sa parehong turn
-            — kaya kayang &ldquo;walisin&rdquo; ng iisang pyesa ang ilang pyesa ng kalaban sa
-            iisang galaw.
+            puwestong may panibagong makakain, dapat itong magpatuloy sa paglundag sa parehong turn,
+            maliban kung umabot ito sa dulong hanay at nakoronahan. Maaaring makakain ng ilang
+            pyesa ng kalaban sa isang turn.
           </li>
           <li style={LI}>
             <strong>Maximum-capture rule:</strong> kapag may iba&rsquo;t ibang linya ng kain, dapat
@@ -261,9 +275,9 @@ export function LearnTlPage() {
         <h2 style={H2}>Ano ang Lumilipad na Dama?</h2>
         <p style={P}>
           Ang ordinaryong pyesang nakaabot sa pinakadulong hanay ng kalaban ay kokoronahan bilang{" "}
-          <strong>dama</strong> — ang pyesang pinagmulan ng pangalan ng laro. Kapag naabot ang
-          koronasyon sa gitna ng sunud-sunod na kain, <em>agad</em> na nakokoronahan ang pyesa at
-          nagpapatuloy ito sa pagkain bilang dama sa parehong turn.
+          <strong>dama</strong>. Kapag naabot ang dulong hanay sa sunud-sunod na kain,
+          doon nagtatapos ang turn at nakokoronahan ang pyesa. Sa susunod nitong turn pa ito
+          makakagalaw o makakakain bilang dama.
         </p>
         <p style={P}>
           Ang dama ay tinatawag na <strong>lumilipad na dama</strong> (flying dama): dumadausdos ito nang
@@ -278,10 +292,11 @@ export function LearnTlPage() {
         <h2 style={H2}>Paano Manalo — at Kailan Tabla?</h2>
         <p style={P}>
           <strong>Panalo</strong> ka kapag naubos mo ang lahat ng pyesa ng kalaban, o kapag wala na
-          siyang legal na galaw sa kanyang turn. <strong>Tabla</strong> (draw) naman ang laro kapag
-          wala nang pag-usad ang magkabilang panig — sa FilipinoDama Royal, kapag lumipas ang 40
-          sunud-sunod na galaw nang walang kain at walang ordinaryong pyesang umabante, tabla na
-          ang laro.
+          siyang legal na galaw sa kanyang turn. Sa FilipinoDama Royal, <strong>tabla</strong> (draw)
+          pagkatapos ng 40 sunud-sunod na indibiduwal na galaw ng mga dama ng magkabilang panig
+          nang walang kain o koronasyon. Magsisimula ulit sa zero ang bilang kapag may kumain o
+          gumalaw ang ordinaryong pyesa. Tabla rin sa ikatlong paglitaw ng parehong posisyon kung
+          iisang panig din ang susunod na gagalaw.
         </p>
 
         <h2 style={H2}>Ano ang Pagkakaiba ng Dama sa Ibang Checkers?</h2>
@@ -346,10 +361,6 @@ export function LearnTlPage() {
           <Link to="/traditional-filipino-games" style={{ color: "var(--gold)" }}>
             larong Pinoy
           </Link>
-          , at puwede mo ring i-download ang{" "}
-          <a href="/downloads/dama-rules-classroom-guide.pdf" style={{ color: "var(--gold)" }}>
-            libreng printable na classroom rules guide (PDF)
-          </a>
           .
         </p>
 

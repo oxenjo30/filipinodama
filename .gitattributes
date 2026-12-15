@@ -1,0 +1,2 @@
+# Preserve generated PDF bytes across checkouts.
+apps/web/public/downloads/*.pdf binary

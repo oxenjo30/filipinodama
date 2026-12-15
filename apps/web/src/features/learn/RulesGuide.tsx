@@ -57,8 +57,8 @@ export const RULES_FAQ: { q: string; a: string }[] = [
 
 export const HOWTO_STEPS: { name: string; text: string }[] = [
   { name: "Set up the board", text: "Use an 8×8 board. Each player places 12 pieces on the dark squares of the three rows closest to them. The two middle rows start empty." },
-  { name: "Move diagonally forward", text: "Players alternate turns. On your turn, slide one of your men one square diagonally forward onto an empty dark square." },
-  { name: "Capture by jumping", text: "If a diagonally adjacent square holds an enemy piece and the square directly beyond it is empty, you must jump over it and remove it. Men may capture forward and backward. Chains of jumps in one turn are allowed and required when available." },
+  { name: "Move diagonally forward", text: "Players alternate turns. If no capture is available, slide one of your men one square diagonally forward onto an empty dark square." },
+  { name: "Capture by jumping", text: "If a diagonally adjacent square holds an enemy piece and the square directly beyond it is empty, you must jump over it. Men capture forward and backward. Continue the chain when possible unless the man reaches the promotion row, which ends the turn. Remove captured pieces after the chain ends." },
   { name: "Take the maximum capture", text: "When several capture lines exist, you must play the one that removes the most enemy pieces — this is the maximum-capture rule." },
   { name: "Crown your dama", text: "A man that reaches the far back rank is crowned a dama (king). The dama slides any distance diagonally in both directions and captures from range." },
   { name: "Win the game", text: "Capture all enemy pieces, or leave your opponent with no legal move. A draw can occur by repetition or after 40 consecutive individual king moves without a capture or promotion." },
@@ -157,11 +157,14 @@ export function RulesGuide() {
               Basahin ang gabay na ito sa Tagalog →
             </Link>
           </p>
-          <p style={{ ...P, font: "600 13px Inter" }}>
-            <a href="/downloads/dama-rules-classroom-guide.pdf" style={{ color: "var(--gold)" }}>
-              Teachers &amp; students: free printable classroom rules guide (PDF) →
-            </a>
-          </p>
+          <section aria-labelledby="classroom-resources" style={{ margin: "20px 0", padding: "16px 18px", border: "1px solid rgba(232,184,75,.3)", borderRadius: 10 }}>
+            <h2 id="classroom-resources" style={{ ...H2, margin: "0 0 8px", fontSize: 18 }}>Printable classroom resources</h2>
+            <p style={P}>English PDFs for teachers and students. The activity includes a student worksheet on page 1 and an answer key on page 2.</p>
+            <ul style={{ paddingLeft: 22, margin: 0 }}>
+              <li style={LI}><a href="/downloads/dama-rules-classroom-guide.pdf" style={{ color: "var(--gold)" }}>Download the classroom rules guide (PDF)</a></li>
+              <li style={LI}><a href="/downloads/dama-classroom-activity.pdf" style={{ color: "var(--gold)" }}>Download the worksheet and answer key (PDF)</a></li>
+            </ul>
+          </section>
         </header>
 
         <section aria-labelledby="quick-rules" style={{ margin: "22px 0", padding: "18px 20px", border: "1px solid rgba(232,184,75,.3)", borderRadius: 10, background: "rgba(232,184,75,.05)" }}>
@@ -217,8 +220,8 @@ export function RulesGuide() {
         <ul style={{ paddingLeft: 22, margin: "0 0 12px" }}>
           <li style={LI}>
             <strong>Chain captures:</strong> if the jumping piece lands where another capture is
-            available, it must continue jumping in the same turn — a single piece can sweep several
-            enemies in one move.
+            available, it must continue jumping in the same turn unless a man reaches the promotion
+            row, which ends the turn. A single piece can capture several enemies in one move.
           </li>
           <li style={LI}>
             <strong>Maximum-capture rule:</strong> when different capture lines are available, you
