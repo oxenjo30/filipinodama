@@ -1,4 +1,4 @@
-"""Generate the A4 classroom handouts. Run from any directory with ReportLab installed."""
+"""Generate A4 classroom handouts. Update classroomResources.ts version when PDF bytes change."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
 

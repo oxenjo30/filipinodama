@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { CLASSROOM_ACTIVITY_PDF, CLASSROOM_RULES_PDF } from "./classroomResources";
 
 /**
  * RulesGuide — the public, crawlable "Dama Rules" long-form guide rendered at the
@@ -161,8 +162,8 @@ export function RulesGuide() {
             <h2 id="classroom-resources" style={{ ...H2, margin: "0 0 8px", fontSize: 18 }}>Printable classroom resources</h2>
             <p style={P}>English PDFs for teachers and students. The activity includes a student worksheet on page 1 and an answer key on page 2.</p>
             <ul style={{ paddingLeft: 22, margin: 0 }}>
-              <li style={LI}><a href="/downloads/dama-rules-classroom-guide.pdf" style={{ color: "var(--gold)" }}>Download the classroom rules guide (PDF)</a></li>
-              <li style={LI}><a href="/downloads/dama-classroom-activity.pdf" style={{ color: "var(--gold)" }}>Download the worksheet and answer key (PDF)</a></li>
+              <li style={LI}><a href={CLASSROOM_RULES_PDF} download style={{ color: "var(--gold)" }}>Download the classroom rules guide (PDF)</a></li>
+              <li style={LI}><a href={CLASSROOM_ACTIVITY_PDF} download style={{ color: "var(--gold)" }}>Download the worksheet and answer key (PDF)</a></li>
             </ul>
           </section>
         </header>

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { SiteHead, faqJsonLd, howToJsonLd, canonical, SITE } from "../../lib/seo";
+import { CLASSROOM_ACTIVITY_PDF, CLASSROOM_RULES_PDF } from "./classroomResources";
 
 /**
  * LearnTlPage (/tl/learn) — the TAGALOG rules pillar page for the "paano maglaro
@@ -201,8 +202,8 @@ export function LearnTlPage() {
             <h2 id="classroom-resources-tl" style={{ ...H2, margin: "0 0 8px", fontSize: 18 }}>Gabay at gawain para sa klase</h2>
             <p style={P}>Nasa Ingles ang dalawang PDF. I-print ang unang pahina ng gawain para sa mga mag-aaral. Nasa ikalawang pahina ang mga sagot para sa guro.</p>
             <ul style={{ paddingLeft: 22, margin: 0 }}>
-              <li style={LI}><a href="/downloads/dama-rules-classroom-guide.pdf" style={{ color: "var(--gold)" }}>Gabay sa mga patakaran sa Ingles (PDF)</a></li>
-              <li style={LI}><a href="/downloads/dama-classroom-activity.pdf" style={{ color: "var(--gold)" }}>Gawain at mga sagot sa Ingles (PDF)</a></li>
+              <li style={LI}><a href={CLASSROOM_RULES_PDF} download style={{ color: "var(--gold)" }}>Gabay sa mga patakaran sa Ingles (PDF)</a></li>
+              <li style={LI}><a href={CLASSROOM_ACTIVITY_PDF} download style={{ color: "var(--gold)" }}>Gawain at mga sagot sa Ingles (PDF)</a></li>
             </ul>
           </section>
         </header>
